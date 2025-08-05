@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!-- Metadatos -->
+  <meta charset="UTF-8">
+  <title>Monitor Aire Acondicionado</title>
+
+  <!-- Estilos internos CSS -->
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .container {
+      background: #ffffff;
+      padding: 30px 40px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      width: 320px;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      color: #2c3e50;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      margin: 10px 0;
+      font-size: 18px;
+      color: #34495e;
+    }
+
+    span {
+      font-weight: bold;
+      color: #2980b9;
+    }
+
+    /* Estado visual */
+    #estado {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 5px;
+    }
+
+    .excelente { background-color: #2ecc71; color: white; }
+    .bueno     { background-color: #27ae60; color: white; }
+    .regular   { background-color: #f39c12; color: white; }
+    .malo      { background-color: #e74c3c; color: white; }
+    .alerta    { background-color: #c0392b; color: white; animation: parpadeo 0.8s infinite; }
+
+    @keyframes parpadeo {
+      0%   { opacity: 1; }
+      50%  { opacity: 0.2; }
+      100% { opacity: 1; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Contenedor principal -->
+  <div class="container">
+    <h2>Datos en tiempo real</h2>
+    <ul>
+      <li>Temperatura: <span id="temp">--</span></li>
+      <li>Fuerza: <span id="fuerza">--</span></li>
+      <li>Velocidad: <span id="velocidad">--</span></li>
+      <li>Recorte: <span id="recorte">--</span></li>
+      <li>Tiempo: <span id="tiempo">--</span></li>
+      <li>Estado: <span id="estado">--</span></li>
+    </ul>
+  </div>
+
+  <!-- Script JavaScript embebido -->
+  <script>
+    // Conexión al servidor WebSocket
+    const ws = new WebSocket("ws://localhost:8000/ws");
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);  // Parsear JSON recibido
+
+      // Actualizar datos
+      document.getElementById("temp").innerText = data.temperatura;
+      document.getElementById("fuerza").innerText = data.fuerza;
+      document.getElementById("velocidad").innerText = data.velocidad;
+      document.getElementById("recorte").innerText = data.recorte;
+      document.getElementById("tiempo").innerText = data.tiempo;
+
+      // Analizar estado general
+      const valores = [data.temperatura, data.fuerza, data.velocidad, data.recorte, data.tiempo];
+      const estadoSpan = document.getElementById("estado");
+
+      let estadoTexto = "--";
+      let clase = "";
+
+      if (valores.every(v => v === '9')) {
+        estadoTexto = "⚠️ Alerta";
+        clase = "alerta";
+      } else {
+        const suma = valores.map(v => parseInt(v)).reduce((a, b) => a + b, 0);
+
+        if (suma <= 10) {
+          estadoTexto = "✅ Excelente";
+          clase = "excelente";
+        } else if (suma <= 20) {
+          estadoTexto = "Bueno";
+          clase = "bueno";
+        } else if (suma <= 30) {
+          estadoTexto = "Regular";
+          clase = "regular";
+        } else {
+          estadoTexto = "Malo";
+          clase = "malo";
+        }
+      }
+
+      // Actualizar visualmente el estado
+      estadoSpan.innerText = estadoTexto;
+      estadoSpan.className = clase;
+    };
+  </script>
+</body>
+</html>
